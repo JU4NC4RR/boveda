@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Huchas · Niveles por área</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐷</text></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- ───────────────────────────── Sidebar ───────────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">◈</div>
+      <div class="brand-text">
+        <strong>Huchas</strong>
+        <span>Niveles por área</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item is-active" data-view="dashboard">
+        <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+        <span>Niveles</span>
+      </button>
+      <button class="nav-item" data-view="areas">
+        <svg viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V8a2 2 0 00-2-2h-8l-2-2z"/></svg>
+        <span>Áreas</span>
+        <em class="nav-badge" id="navAreasCount">0</em>
+      </button>
+      <button class="nav-item" data-view="movements">
+        <svg viewBox="0 0 24 24"><path d="M7 11l5-5 5 5M7 18h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Movimientos</span>
+        <em class="nav-badge" id="navMovementsCount">0</em>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="mini-card" id="miniBalance">
+        <span class="mini-label">Saldo global</span>
+        <strong class="mini-value">—</strong>
+      </div>
+      <button class="ghost-btn" id="themeToggle" title="Cambiar tema">
+        <span class="theme-icon">◐</span><span>Tema</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ───────────────────────────── Main ───────────────────────────── -->
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn only-mobile" id="menuToggle" aria-label="Menú">☰</button>
+      <div class="topbar-title">
+        <h1 id="viewTitle">Niveles</h1>
+        <p id="viewSubtitle">Cuánto queda en cada hucha</p>
+      </div>
+      <div class="topbar-actions">
+        <a class="ghost-btn" id="exportBtn" href="/api/export.csv">
+          <svg viewBox="0 0 24 24" class="i"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Exportar</span>
+        </a>
+        <button class="expense-btn" id="quickExpenseBtn">
+          <span class="sign">−</span><span>Gasto</span>
+        </button>
+        <button class="primary-btn" id="quickIncomeBtn">
+          <span class="sign">+</span><span>Ingreso</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ══════════════ Vista: Niveles ══════════════ -->
+    <section class="view is-active" data-view="dashboard">
+
+      <!-- Saldo global -->
+      <article class="balance-hero" id="balanceHero">
+        <div class="hero-main">
+          <span class="hero-label">Saldo global</span>
+          <strong class="hero-value" id="heroBalance">—</strong>
+          <span class="hero-state" id="heroState">—</span>
+        </div>
+        <div class="hero-split">
+          <div class="split-item">
+            <span class="split-label"><i class="dot in"></i>Ingresos</span>
+            <strong class="split-value in" id="heroIncome">—</strong>
+          </div>
+          <div class="split-item">
+            <span class="split-label"><i class="dot out"></i>Gastos</span>
+            <strong class="split-value out" id="heroExpense">—</strong>
+          </div>
+          <div class="split-bar" id="heroBar">
+            <div class="split-fill in" id="heroBarIn"></div>
+            <div class="split-fill out" id="heroBarOut"></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Niveles -->
+      <section class="panel panel-levels">
+        <div class="panel-head">
+          <div>
+            <h2>Nivel de cada hucha</h2>
+            <p id="levelsHint">Altura proporcional al saldo · rojo = en negativo</p>
+          </div>
+          <button class="link-btn" data-goto="areas">Gestionar →</button>
+        </div>
+        <div class="levels-wrap" id="levelsChart"></div>
+      </section>
+
+      <div class="panel-grid">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Detalle por área</h2>
+              <p>Entradas y salidas de cada hucha</p>
+            </div>
+          </div>
+          <div id="areaBreakdown" class="perf-list"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Últimos movimientos</h2>
+              <p>Los 8 apuntes más recientes</p>
+            </div>
+            <button class="link-btn" data-goto="movements">Ver todos →</button>
+          </div>
+          <div id="recentMovements" class="timeline"></div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Entradas y salidas por mes</h2>
+            <p>Ingresos frente a gastos en los últimos 12 meses</p>
+          </div>
+          <div class="chart-legend">
+            <span><i class="dot in"></i>Ingresos</span>
+            <span><i class="dot out"></i>Gastos</span>
+          </div>
+        </div>
+        <div class="chart-wrap" id="barChart"></div>
+      </section>
+    </section>
+
+    <!-- ══════════════ Vista: Áreas ══════════════ -->
+    <section class="view" data-view="areas">
+      <div class="toolbar">
+        <div class="toolbar-info">
+          <span id="areasSummary">—</span>
+        </div>
+        <button class="primary-btn" id="addAreaBtn"><span class="sign">+</span><span>Nueva área</span></button>
+      </div>
+      <div class="area-grid" id="areaGrid"></div>
+    </section>
+
+    <!-- ══════════════ Vista: Movimientos ══════════════ -->
+    <section class="view" data-view="movements">
+      <div class="filters">
+        <div class="field">
+          <label>Buscar concepto</label>
+          <input type="search" id="filterQuery" placeholder="Factura, compra, alquiler…">
+        </div>
+        <div class="field">
+          <label>Área</label>
+          <select id="filterArea"><option value="">Todas las áreas</option></select>
+        </div>
+        <div class="field">
+          <label>Tipo</label>
+          <select id="filterKind">
+            <option value="">Ingresos y gastos</option>
+            <option value="income">Solo ingresos</option>
+            <option value="expense">Solo gastos</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Desde</label>
+          <input type="date" id="filterFrom">
+        </div>
+        <div class="field">
+          <label>Hasta</label>
+          <input type="date" id="filterTo">
+        </div>
+        <button class="ghost-btn" id="clearFilters">Limpiar</button>
+      </div>
+
+      <div class="table-summary" id="tableSummary"></div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Área</th>
+              <th>Concepto</th>
+              <th class="right">Importe</th>
+              <th class="right"></th>
+            </tr>
+          </thead>
+          <tbody id="movementTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ───────────────────────────── Modal: Área ───────────────────────────── -->
+<div class="modal-backdrop" id="areaModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <header class="modal-head">
+      <h2 id="areaModalTitle">Nueva área</h2>
+      <button class="icon-btn" data-close>✕</button>
+    </header>
+    <form id="areaForm" class="modal-body">
+      <input type="hidden" id="areaId">
+
+      <div class="field">
+        <label for="areaName">Nombre del área *</label>
+        <input id="areaName" maxlength="80" placeholder="Ej. Ahorro, Metales, Viajes" required>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="areaIcon">Icono</label>
+          <input id="areaIcon" maxlength="4" placeholder="🐷" class="icon-input">
+          <div class="emoji-row" id="emojiRow"></div>
+        </div>
+        <div class="field">
+          <label for="areaColor">Color</label>
+          <div class="swatch-row" id="swatchRow"></div>
+          <input type="color" id="areaColor" value="#6366f1" class="color-input">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="areaTarget">Objetivo de la hucha (opcional)</label>
+        <input id="areaTarget" type="number" step="0.01" min="0" placeholder="0.00">
+        <span class="field-hint">Si lo indicas, el nivel se mide contra este objetivo.</span>
+      </div>
+
+      <div class="field">
+        <label for="areaDescription">Descripción</label>
+        <textarea id="areaDescription" rows="2" maxlength="500" placeholder="Para qué es esta hucha"></textarea>
+      </div>
+
+      <p class="form-error" id="areaError" hidden></p>
+
+      <footer class="modal-foot">
+        <button type="button" class="ghost-btn" data-close>Cancelar</button>
+        <button type="submit" class="primary-btn" id="areaSubmit">Crear área</button>
+      </footer>
+    </form>
+  </div>
+</div>
+
+<!-- ───────────────────────────── Modal: Movimiento ───────────────────────────── -->
+<div class="modal-backdrop" id="movementModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <header class="modal-head">
+      <h2 id="movementModalTitle">Nuevo movimiento</h2>
+      <button class="icon-btn" data-close>✕</button>
+    </header>
+    <form id="movementForm" class="modal-body">
+      <input type="hidden" id="movementId">
+      <input type="hidden" id="movementKind" value="income">
+
+      <div class="kind-toggle" id="kindToggle" role="group" aria-label="Tipo de movimiento">
+        <button type="button" class="kind-opt is-active" data-kind="income">
+          <span class="sign">+</span> Ingreso
+        </button>
+        <button type="button" class="kind-opt" data-kind="expense">
+          <span class="sign">−</span> Gasto
+        </button>
+      </div>
+
+      <div class="field">
+        <label for="movementArea">Área *</label>
+        <select id="movementArea" required></select>
+        <span class="field-hint" id="areaBalanceHint"></span>
+      </div>
+
+      <div class="field">
+        <label for="movementConcept">Concepto *</label>
+        <input id="movementConcept" maxlength="140" placeholder="Ej. Factura #204 / Compra de material" required>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="movementAmount">Importe *</label>
+          <div class="input-affix">
+            <input id="movementAmount" type="number" step="0.01" min="0.01" placeholder="0.00" required>
+            <span class="affix" id="currencyAffix">€</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="movementDate">Fecha *</label>
+          <input id="movementDate" type="date" required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="movementNote">Nota</label>
+        <textarea id="movementNote" rows="2" maxlength="1000" placeholder="Detalle opcional"></textarea>
+      </div>
+
+      <p class="form-error" id="movementError" hidden></p>
+
+      <footer class="modal-foot">
+        <button type="button" class="ghost-btn" data-close>Cancelar</button>
+        <button type="submit" class="primary-btn" id="movementSubmit">Registrar ingreso</button>
+      </footer>
+    </form>
+  </div>
+</div>
+
+<!-- ───────────────────────────── Modal: Confirmar ───────────────────────────── -->
+<div class="modal-backdrop" id="confirmModal" hidden>
+  <div class="modal modal-sm" role="dialog" aria-modal="true">
+    <header class="modal-head">
+      <h2 id="confirmTitle">¿Seguro?</h2>
+      <button class="icon-btn" data-close>✕</button>
+    </header>
+    <div class="modal-body">
+      <p class="confirm-text" id="confirmText"></p>
+      <footer class="modal-foot">
+        <button type="button" class="ghost-btn" data-close>Cancelar</button>
+        <button type="button" class="danger-btn" id="confirmOk">Eliminar</button>
+      </footer>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+  window.APP_CONFIG = {
+    currency: {{ currency | tojson }},
+    locale: {{ locale | tojson }}
+  };
+</script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
